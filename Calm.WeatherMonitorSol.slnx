@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Calm.WeatherMonitorDiagram.png" />
+    <File Path="README.md" />
+  </Folder>
   <Project Path="Calm.WeatcherMonitor.Core/Calm.WeatherMonitor.Core.csproj" />
   <Project Path="Calm.WeatherMonitor.Services/Calm.WeatherMonitor.Services.csproj" />
   <Project Path="Calm.WeatherMonitor/Calm.WeatherMonitor.App.csproj" />
