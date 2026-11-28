@@ -2,11 +2,10 @@
 using Calm.WeatherMonitor.Core.Exceptions;
 using Calm.WeatherMonitor.Core.Interfaces;
 using Calm.WeatherMonitor.Core.Results;
-using Calm.WeatherMonitor.Services.Data;
 using Calm.WeatherMonitor.Services.Api.Models;
+using Calm.WeatherMonitor.Services.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
-using System.Net.Http.Json;
 
 namespace Calm.WeatherMonitor.Services.Api;
 
