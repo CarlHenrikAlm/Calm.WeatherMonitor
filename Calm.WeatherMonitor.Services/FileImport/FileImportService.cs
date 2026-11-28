@@ -1,22 +1,27 @@
 ﻿using Calm.WeatherMonitor.Core.Entities;
-using Calm.WeatherMonitor.Core.Results;
-using Calm.WeatherMonitor.Core.Interfaces;
 using Calm.WeatherMonitor.Core.Exceptions;
+using Calm.WeatherMonitor.Core.Interfaces;
+using Calm.WeatherMonitor.Core.Results;
 using Calm.WeatherMonitor.Services.Data;
 using Calm.WeatherMonitor.Services.Logging;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
 
 
 namespace Calm.WeatherMonitor.Services.FileImport;
 
 public sealed class FileImportService : IFileImportService
 {
-    private const string DataDirectoryName = "DataFiles";
-    private const string DataFileName = "weather_data.csv";
+    private const string DataDirectoryName =
+        "DataFiles";
 
-    private readonly DbContextOptions<WeatherDbContext> _options;
-    private readonly BadDataLogger _badDataLogger;
+    private const string DataFileName =
+        "weather_data.csv";
+
+    private readonly DbContextOptions<WeatherDbContext>
+        _options;
+
+    private readonly BadDataLogger
+        _badDataLogger;
 
     public FileImportService(
         DbContextOptions<WeatherDbContext> options,
@@ -24,14 +29,15 @@ public sealed class FileImportService : IFileImportService
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(badDataLogger);
-
+            
         _options = options;
         _badDataLogger = badDataLogger;
     }
 
     public async Task<FileImportResult> ImportAsync()
     {
-        string filePath = GetDataFilePath();
+        string filePath =
+            GetDataFilePath();
 
         if (!File.Exists(filePath))
         {
@@ -42,24 +48,25 @@ public sealed class FileImportService : IFileImportService
 
         await _badDataLogger.ResetAsync();
 
-        var result = new FileImportResult();
-        var rejectedLines = new List<string>();
-        var validDataPoints = new List<WeatherDataPoint>();
+        var result =
+            new FileImportResult();
 
-        await using var dbContext =
-            new WeatherDbContext(_options);
+        var rejectedLines =
+            new List<string>();
 
-        HashSet<WeatherDataKey> knownDataKeys =
-            await LoadExistingDataKeysAsync(dbContext);
+        var parsedDataPoints =
+            new List<WeatherDataPoint>();
 
         bool isHeaderRow = true;
 
-        await foreach (string rawLine in
+        await foreach (
+            string rawLine in
             File.ReadLinesAsync(filePath))
         {
             if (isHeaderRow)
             {
                 isHeaderRow = false;
+
                 continue;
             }
 
@@ -73,9 +80,30 @@ public sealed class FileImportService : IFileImportService
                 continue;
             }
 
-            var dataKey = new WeatherDataKey(
-                dataPoint.StationName,
-                dataPoint.Timestamp);
+            parsedDataPoints.Add(dataPoint);
+        }
+
+        await _badDataLogger.WriteRejectedLinesAsync(
+            rejectedLines);
+
+        await using var dbContext =
+            new WeatherDbContext(_options);
+
+        HashSet<WeatherDataKey> knownDataKeys =
+            await LoadExistingDataKeysAsync(
+                dbContext);
+
+        var dataPointsToImport =
+            new List<WeatherDataPoint>();
+
+        foreach (
+            WeatherDataPoint dataPoint
+            in parsedDataPoints)
+        {
+            var dataKey =
+                new WeatherDataKey(
+                    dataPoint.StationName,
+                    dataPoint.Timestamp);
 
             if (!knownDataKeys.Add(dataKey))
             {
@@ -84,29 +112,28 @@ public sealed class FileImportService : IFileImportService
                 continue;
             }
 
-            validDataPoints.Add(dataPoint);
+            dataPointsToImport.Add(dataPoint);
         }
 
-        if (validDataPoints.Count > 0)
+        if (dataPointsToImport.Count > 0)
         {
             try
             {
-                await dbContext.WeatherDataPoints.AddRangeAsync(
-                    validDataPoints);
+                await dbContext.WeatherDataPoints
+                    .AddRangeAsync(
+                        dataPointsToImport);
 
                 result.ImportedRows =
-                    await dbContext.SaveChangesAsync();
+                    await dbContext
+                        .SaveChangesAsync();
             }
             catch (DbUpdateException exception)
-            { 
+            {
                 throw new ServiceOperationException(
-                    "The validatet weather data could not be saved.",
+                    "The validated weather data could not be saved.",
                     exception);
             }
         }
-
-        await _badDataLogger.WriteRejectedLinesAsync(
-            rejectedLines);
 
         return result;
     }
@@ -119,7 +146,8 @@ public sealed class FileImportService : IFileImportService
             DataFileName);
     }
 
-    private static async Task<HashSet<WeatherDataKey>>
+    private static async Task<
+        HashSet<WeatherDataKey>>
         LoadExistingDataKeysAsync(
             WeatherDbContext dbContext)
     {
