@@ -12,6 +12,8 @@ IConfiguration configuration =
             "appsettings.json",
             optional: false,
             reloadOnChange: false)
+        .AddUserSecrets<Program>(
+            optional: true)
         .Build();
 
 var services =
