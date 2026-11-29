@@ -15,6 +15,8 @@ public class WeatherDbContextFactory
                 "appsettings.json",
                 optional: false,
                 reloadOnChange: false)
+            .AddUserSecrets<WeatherDbContextFactory>(
+                optional: true)
             .Build();
 
         string connectionString =

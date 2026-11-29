@@ -416,8 +416,66 @@ It uses Windows Authentication and does not contain:
 - an API key
 
 Do not commit passwords or production connection strings to the repository.
-
+The active Azure SQL connection string is stored with .NET User Secrets during local development.
 If SQL Authentication is introduced later, store the connection string outside source control, for example through environment variables, a development secret store, or a production secret-management service.
+
+## Azure SQL Database
+
+The application has been configured and tested against Microsoft Azure SQL
+Database. Only the database is hosted in Azure; the console application runs
+locally.
+
+The committed `appsettings.json` remains configured for local SQL Server
+Express development. The active Azure SQL connection string is stored locally
+with .NET User Secrets and is not included in the repository.
+
+A safe production configuration template is provided in:
+
+```text
+Calm.WeatherMonitor/appsettings.Production.example.json
+```
+
+Copy the template values into User Secrets and replace the placeholders with
+the environment-specific Azure SQL values:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=tcp:<AZURE_SQL_SERVER>.database.windows.net,1433;Initial Catalog=<AZURE_SQL_DATABASE>;Persist Security Info=False;User ID=<AZURE_SQL_USER>;Password=<AZURE_SQL_PASSWORD>;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+  }
+}
+```
+
+The Azure SQL connection uses encrypted transport and validates the server
+certificate:
+
+```text
+Encrypt=True
+TrustServerCertificate=False
+```
+
+The existing Entity Framework Core migration can be applied to Azure SQL from
+the Visual Studio Package Manager Console:
+
+```powershell
+Update-Database -Project Calm.WeatherMonitor.Services -StartupProject Calm.WeatherMonitor.App
+```
+
+The cloud database has been verified with:
+
+- the `WeatherDataPoints` table
+- the `__EFMigrationsHistory` table
+- 192 stored measurements
+- one applied EF Core migration
+- eight weather stations
+- successful CSV import, duplicate prevention, API import, and statistics
+
+### Azure SQL migration verification
+
+./AzureSqlMigrationVerification.png
+
+The screenshot shows the migrated Azure SQL schema and test data without
+exposing credentials or a connection string.
 
 ## Known limitations
 
