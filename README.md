@@ -391,6 +391,75 @@ When an error occurs:
 
 Technical database exceptions are kept inside the Services project. The App project communicates with services through interfaces from Core.
 
+## Manual verification
+
+The application has been manually verified against both a local SQL Server
+Express database and Microsoft Azure SQL Database.
+
+The following scenarios were tested successfully:
+
+### Build and startup
+
+- The complete three-project solution builds without errors.
+- The application starts with the local SQL Server Express configuration.
+- The application starts with an Azure SQL connection supplied through
+  .NET User Secrets.
+- The database status correctly reports `Connected` or `Unavailable`.
+
+### CSV import
+
+- A valid runtime CSV file is located and processed.
+- The source file's 200 data rows are accounted for.
+- 191 valid rows are imported into an empty database.
+- Nine invalid rows are rejected and written to `bad_data.log`.
+- Re-importing the same file imports no new rows.
+- The second import identifies 191 duplicate rows.
+- Rejected CSV rows are logged even if the following database operation fails.
+- A missing runtime CSV file produces a user-friendly error without
+  terminating the application.
+
+### Live API import
+
+- Current weather data is retrieved from the Open-Meteo API.
+- A valid API measurement is stored in the database.
+- A repeated station-and-timestamp combination is not stored twice.
+- An unavailable API endpoint produces a controlled error.
+- The application remains responsive after an API failure.
+
+### Statistics
+
+- Weather stations are loaded from the active database.
+- Measurements are displayed in chronological order.
+- Measurement count, minimum temperature, maximum temperature, and average
+  temperature match equivalent SQL queries.
+- Temperature values are displayed with the intended rounding.
+- Pagination responds to changes in the console-window height.
+- Keyboard navigation remains within valid page boundaries.
+
+### Database and data integrity
+
+- The `InitialCreate` migration is applied successfully.
+- The `WeatherDataPoints` and `__EFMigrationsHistory` tables exist in
+  Azure SQL Database.
+- No duplicate `StationName + Timestamp` combinations were found.
+- No required station or data-source values were null or empty.
+- No stored temperatures or humidity values were outside the accepted ranges.
+- The invalid placeholder temperature `999.9` was not stored.
+- Azure SQL contained 192 measurements across eight weather stations after
+  the CSV and API verification tests.
+
+### Error recovery
+
+- Missing CSV files, unavailable API access, and unavailable database access
+  are handled without an application crash.
+- User-friendly error messages are displayed instead of technical exception
+  details.
+- Menu navigation remains available after failed operations.
+- The application can still be closed normally through the `Exit` option.
+
+> These are manually executed verification tests. The project does not
+> currently include an automated unit or integration test suite.
+
 ## Data integrity
 
 The application protects stored measurements through:
